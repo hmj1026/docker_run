@@ -32,6 +32,10 @@ logs/mariadb101/
 data/mariadb101/
 .claude/artifacts/
 
-# dhpk project-local sync (Codex / Cursor)
+# dhpk project-local sync (Codex / Cursor / shared agents projection)
+.agents/
 .codex/
 .cursor/
+
+# Agent/session scratch (verify logs, proposal-analysis, diagnostics; not SSOT)
+.scratch/
