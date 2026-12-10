@@ -137,7 +137,34 @@ check_daemon_pools() {
   fi
 }
 
+# 7. 掛載 /var/www/www.posdev 的服務，子掛載集合須一致（新增商戶目錄須同時加到 nginx 與各 php 服務）
+#    且同一服務內父目錄須先於子目錄掛載（否則父掛載會遮蔽子掛載）
+check_web_mounts() {
+  local name="web root 掛載一致與順序" out
+  if ! command -v docker >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
+    skip "${name}" "docker 或 jq 不可用"
+    return
+  fi
+  out="$(docker compose config --no-interpolate --format json 2>/dev/null | jq -r '
+    def web: map(select(startswith("/var/www/www.posdev/") or test("^\\$\\{[A-Z_]+_CONTAINER_PATH\\}$"))) | sort;
+    [.services | to_entries[] | {k: .key, t: [.value.volumes[]?.target]}] as $svcs
+    | ($svcs | map(select(.t | index("/var/www/www.posdev")))) as $web
+    | ($web | map(.t | web) | add | unique) as $all
+    | ($web[] | . as $s | ($all - ($s.t | web))[] | "missing \($s.k): \(.) (須在所有 web root 服務加入相同掛載)"),
+      ($svcs[] | . as $s | range(0; $s.t | length) as $i | range($i + 1; $s.t | length) as $j
+        | select($s.t[$i] | startswith($s.t[$j] + "/"))
+        | "order \($s.k): \($s.t[$i]) 掛載於父目錄 \($s.t[$j]) 之前 (父目錄須先掛載)")
+  ')" || { fail "${name}"; echo "      docker compose config 失敗"; return; }
+  if [ -z "${out}" ]; then
+    pass "${name}"
+  else
+    fail "${name}"
+    echo "${out}" | sed 's/^/      /'
+  fi
+}
+
 check_compose
+check_web_mounts
 check_ini_parity
 check_mysql_perm
 check_crlf
