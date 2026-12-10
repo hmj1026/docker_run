@@ -31,3 +31,7 @@ logs/php84/
 logs/mariadb101/
 data/mariadb101/
 .claude/artifacts/
+
+# dhpk project-local sync (Codex / Cursor)
+.codex/
+.cursor/
