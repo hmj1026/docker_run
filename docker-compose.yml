@@ -31,6 +31,8 @@ services:
       # MyPOS KDS 專案 (Laravel)
       - ${MYPOS_KDS_PATH}:/var/www/www.posdev/mypos_kds
       - ${MYPOS_DEV3_PATH}:/var/www/www.posdev/mypos_dev3
+      # MIDC2 行動資訊中心 (Laravel 5.4)
+      - ${MIDC2_PATH:-${WEB_ROOT_PATH}/../MIDC2}:/var/www/www.posdev/MIDC2
       # 商戶入口目錄（個別掛載確保子目錄正確覆蓋父掛載）
       - ${WEB_ROOT_PATH}/dev3:/var/www/www.posdev/dev3
       - ${WEB_ROOT_PATH}/dev4:/var/www/www.posdev/dev4
@@ -90,6 +92,8 @@ services:
       # MyPOS KDS 專案 (Laravel)
       - ${MYPOS_KDS_PATH}:/var/www/www.posdev/mypos_kds
       - ${MYPOS_DEV3_PATH}:/var/www/www.posdev/mypos_dev3
+      # MIDC2 行動資訊中心 (Laravel 5.4)
+      - ${MIDC2_PATH:-${WEB_ROOT_PATH}/../MIDC2}:/var/www/www.posdev/MIDC2
       # 商戶入口目錄（個別掛載確保子目錄正確覆蓋父掛載）
       - ${WEB_ROOT_PATH}/dev3:/var/www/www.posdev/dev3
       - ${WEB_ROOT_PATH}/dev4:/var/www/www.posdev/dev4
@@ -163,6 +167,8 @@ services:
       - ${YII_FRAMEWORK_PATH}:/var/www/www.posdev/yii_framework
       - ${MYPOS_KDS_PATH}:/var/www/www.posdev/mypos_kds
       - ${MYPOS_DEV3_PATH}:/var/www/www.posdev/mypos_dev3
+      # MIDC2 行動資訊中心 (Laravel 5.4)
+      - ${MIDC2_PATH:-${WEB_ROOT_PATH}/../MIDC2}:/var/www/www.posdev/MIDC2
       - ${WEB_ROOT_PATH}/dev3:/var/www/www.posdev/dev3
       - ${WEB_ROOT_PATH}/dev4:/var/www/www.posdev/dev4
       - ${WEB_ROOT_PATH}/186:/var/www/www.posdev/186
@@ -232,6 +238,8 @@ services:
       - ${YII_FRAMEWORK_PATH}:/var/www/www.posdev/yii_framework
       - ${MYPOS_KDS_PATH}:/var/www/www.posdev/mypos_kds
       - ${MYPOS_DEV3_PATH}:/var/www/www.posdev/mypos_dev3
+      # MIDC2 行動資訊中心 (Laravel 5.4)
+      - ${MIDC2_PATH:-${WEB_ROOT_PATH}/../MIDC2}:/var/www/www.posdev/MIDC2
       - ${WEB_ROOT_PATH}/dev3:/var/www/www.posdev/dev3
       - ${WEB_ROOT_PATH}/dev4:/var/www/www.posdev/dev4
       - ${WEB_ROOT_PATH}/186:/var/www/www.posdev/186
