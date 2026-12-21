@@ -35,6 +35,40 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # ================================================
+# PCRE2 對齊 PROD vm1 (libpcre2 10.49)
+# 官方映像內建舊版 PCRE2，須以外部 PCRE2 重編 PHP；升級 vm1 的 libpcre2 後同步改版號
+# ================================================
+ARG PCRE2_VERSION=10.49
+ARG PCRE2_SHA256=929f0b20e62879252a15886b06c89f1edef61a363cbd5826fb041080a5e557ae
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libargon2-dev libcurl4-openssl-dev libonig-dev libreadline-dev libsodium-dev \
+        libsqlite3-dev libssl-dev libxml2-dev zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/* \
+    && curl -fsSL -o /tmp/pcre2.tar.gz "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-${PCRE2_VERSION}/pcre2-${PCRE2_VERSION}.tar.gz" \
+    && echo "${PCRE2_SHA256}  /tmp/pcre2.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/pcre2.tar.gz -C /tmp \
+    && cd "/tmp/pcre2-${PCRE2_VERSION}" \
+    && ./configure --prefix=/usr/local --enable-jit \
+    && make -j"$(nproc)" && make install && ldconfig \
+    && rm -rf /tmp/pcre2* \
+    && docker-php-source extract && cd /usr/src/php \
+    && CFLAGS="$PHP_CFLAGS" CPPFLAGS="$PHP_CPPFLAGS" LDFLAGS="$PHP_LDFLAGS" ./configure \
+        --build="$(dpkg-architecture --query DEB_BUILD_GNU_TYPE)" \
+        --sysconfdir=/usr/local/etc \
+        --with-config-file-path=/usr/local/etc/php \
+        --with-config-file-scan-dir=/usr/local/etc/php/conf.d \
+        --enable-option-checking=fatal --with-mhash --with-pic \
+        --enable-mbstring --enable-mysqlnd --with-password-argon2 --with-sodium=shared \
+        --with-pdo-sqlite=/usr --with-sqlite3=/usr --with-curl --with-iconv --with-openssl \
+        --with-readline --with-zlib --disable-phpdbg --with-libdir="lib/$(dpkg-architecture --query DEB_BUILD_MULTIARCH)" \
+        --disable-cgi --enable-fpm --with-fpm-user=www-data --with-fpm-group=www-data \
+        --with-external-pcre=/usr/local \
+    && make -j"$(nproc)" && make install \
+    && cd / && docker-php-source delete \
+    && php -r 'exit(str_starts_with(PCRE_VERSION, getenv("PCRE2_VERSION")) ? 0 : 1);'
+
+# ================================================
 # 安裝 PHP 擴展
 # ================================================
 # GD 圖形處理

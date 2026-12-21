@@ -1,17 +1,21 @@
 # ================================================
-# PHP 8.4 FPM - 對齊 PROD vm1 (Ubuntu 24.04 + ondrej/php sury PPA)
+# PHP 8.4 FPM - 對齊 PROD vm1 (Ubuntu 24.04 + packages.sury.org)
 # 與 php84 (官方映像、含 xdebug/PHPUnit) 並存，專供 php84.posdev.test
 # ================================================
 FROM ubuntu:24.04
 
-ARG PHP_PKG_VERSION=8.4.27-1+ubuntu24.04.1+deb.sury.org+1
+ARG PHP_PKG_VERSION=8.4.29-1+debsuryorg24.04.1+1
+ARG PCRE2_PKG_VERSION=10.49-1+debsuryorg24.04.1+1
 ENV DEBIAN_FRONTEND=noninteractive
 
+# 套件來源與 vm1 相同：packages.sury.org（不是 Launchpad PPA，版號不同）
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends software-properties-common gnupg ca-certificates \
-    && add-apt-repository -y ppa:ondrej/php \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && curl -fsSL -o /usr/share/keyrings/sury-php.gpg https://packages.sury.org/php/apt.gpg \
+    && echo "deb [signed-by=/usr/share/keyrings/sury-php.gpg] https://packages.sury.org/php noble main" > /etc/apt/sources.list.d/sury-php.list \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
+        libpcre2-8-0=${PCRE2_PKG_VERSION} \
         php8.4=${PHP_PKG_VERSION} \
         php8.4-bcmath=${PHP_PKG_VERSION} \
         php8.4-cli=${PHP_PKG_VERSION} \
@@ -31,7 +35,6 @@ RUN apt-get update \
         php8.4-igbinary \
         php8.4-redis \
         libfcgi-bin \
-    && apt-get purge -y software-properties-common \
     && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
 
