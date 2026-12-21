@@ -19,6 +19,8 @@ compact-notes/
 
 # Script backups
 *.sh.bak
+# 本地設定備份（含日期後綴，例如 docker-compose.yml.bak-20261105）
+**/*.bak-*
 docker-compose.override.yml
 
 # e2e 臨時 nginx 規則
