@@ -41,7 +41,7 @@ php84-test:
 	    bash "$(WORKTREE)/protected/tests/scripts/run-tests.sh" $(SUITE) 2>&1 | tee "$$log"; \
 	  exit $${PIPESTATUS[0]}; \
 	else \
-	  scripts/cexec.sh --service php84 --log php84-$(SUITE) $(WORKTREE) -- \
+	  bash scripts/cexec.sh --service php84 --log php84-$(SUITE) $(WORKTREE) -- \
 	    vendor/bin/phpunit -c protected/tests/phpunit.xml --testsuite $(SUITE); \
 	fi
 

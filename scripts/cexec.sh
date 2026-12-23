@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 在容器內執行指令，並自動把宿主機目錄對應成容器路徑。
-# 用法: scripts/cexec.sh [--service php|php84] [--as-root] [--log <slug>] <dir> -- <cmd...>
+# 用法: bash scripts/cexec.sh [--service php|php84] [--as-root] [--log <slug>] <dir> -- <cmd...>
 #   --service   目標服務（預設 php）
 #   --as-root   強制以 root 執行（php84 預設以 HOST_UID:HOST_GID 執行）
 #   --log SLUG  輸出同步寫入 logs/test/<時間戳>-<slug>.log（保留指令結束碼）

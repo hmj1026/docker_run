@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 測試資料庫管理：建立受限使用者、建立/刪除/列出測試用資料庫。
-# 用法: scripts/test-db.sh [--host mysql|mariadb101] <init|ping|list|create NAME|drop NAME|reset --yes>
+# 用法: bash scripts/test-db.sh [--host mysql|mariadb101] <init|ping|list|create NAME|drop NAME|reset --yes>
 #   init     建立 TEST_DB_USER 並授權（僅限 TEST_DB_PREFIXES 前綴的資料庫 + clone 來源唯讀）
 #   ping     以 TEST_DB_USER 經 TCP 連線驗證 (SELECT CURRENT_USER())
 #   list     列出符合前綴的資料庫

@@ -265,9 +265,26 @@ container_script_env_gaps() {
     | [$s.key, (.source | split("/") | last), (($s.value.environment // {}) | keys | join(","))] | @tsv')
 }
 
+# 11. 腳本一律以 bash 執行，不依賴執行權限（WSL 掛載常設 core.fileMode=false，chmod +x 不會進版控）
+#     唯一例外是 git hook：缺少執行權限時 git 會直接略過，不會報錯
+check_script_invocation() {
+  local name="腳本執行方式" out bad=0
+  out="$(git grep -nE '(^[[:space:]]*|@|[;&|(][[:space:]]*|用法: |Usage: )(\./)?scripts/[A-Za-z0-9_-]+\.sh([[:space:]]|$)' -- Makefile make scripts '*.md' || true)"
+  if [ -n "${out}" ]; then
+    echo "${out}" | sed -E 's/^([^:]+:[0-9]+):.*/      \1: 直接執行 scripts\/*.sh 會得到 Permission denied，請改為 bash scripts\/.../'
+    bad=1
+  fi
+  out="$(git ls-files -s .githooks | grep -v '^100755' || true)"
+  if [ -n "${out}" ]; then
+    echo "${out}" | awk '{ print "      " $4 ": 沒有執行權限，git 會略過此 hook。修正: git update-index --chmod=+x " $4 }'
+    bad=1
+  fi
+  if [ "${bad}" -eq 0 ]; then pass "${name}"; else fail "${name}"; fi
+}
+
 if [ "$#" -eq 0 ]; then
   set -- check_compose check_web_mounts check_settings_used check_ini_parity check_php_cve check_mysql_perm \
-    check_crlf check_doc_links check_nginx check_daemon_pools
+    check_crlf check_script_invocation check_doc_links check_nginx check_daemon_pools
 fi
 DONE=0
 for check in "$@"; do "${check}"; DONE=$((DONE + 1)); done
