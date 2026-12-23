@@ -282,8 +282,20 @@ check_script_invocation() {
   if [ "${bad}" -eq 0 ]; then pass "${name}"; else fail "${name}"; fi
 }
 
+# 12. 映像內下載的項目須固定版本，否則上游更新後會在下次重建時才失敗
+check_pinned_downloads() {
+  local name="映像下載項目固定版本" out
+  out="$(git grep -nE 'pecl install [A-Za-z_]+([[:space:]]|$)|^FROM [^:@[:space:]]+([[:space:]]|$)|--from=[a-z]+/?[a-z]*[[:space:]]|:latest([[:space:]]|$)' -- '*Dockerfile' || true)"
+  if [ -z "${out}" ]; then
+    pass "${name}"
+  else
+    fail "${name}"
+    echo "${out}" | sed -E 's/^([^:]+:[0-9]+):(.*)/      \1: 未固定版本「\2」，請寫明版本，例: pecl install xdebug-3.4.7/'
+  fi
+}
+
 if [ "$#" -eq 0 ]; then
-  set -- check_compose check_web_mounts check_settings_used check_ini_parity check_php_cve check_mysql_perm \
+  set -- check_compose check_web_mounts check_settings_used check_ini_parity check_php_cve check_pinned_downloads check_mysql_perm \
     check_crlf check_script_invocation check_doc_links check_nginx check_daemon_pools
 fi
 DONE=0

@@ -52,7 +52,7 @@ RUN docker-php-ext-install \
 # 安裝 Xdebug 3.x (PHP 8.3+ 相容版本)
 # 用於程式碼覆蓋率報告 (phpunit --coverage-*)
 # ================================================
-RUN pecl install xdebug && \
+RUN pecl install xdebug-3.4.7 && \
     docker-php-ext-enable xdebug
 
 RUN echo "xdebug.mode=coverage" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini && \
