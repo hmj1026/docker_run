@@ -4,8 +4,7 @@ Docker dev environment (nginx + PHP-FPM + MySQL) hosting several sibling PHP pro
 
 ## Guardrails
 
-- Run `make check` after changing `docker-compose.yml`, `Makefile`, `nginx/`, `php/`, `mysql/`, or `scripts/` (`make hooks` runs it on pre-commit).
-- A new merchant directory under the web root needs an explicit mount in `docker-compose.yml`; `make check` fails if nginx and the PHP services disagree or a child mounts before its parent.
+- `make hooks` (once per clone) makes pre-commit run `make check` on config changes; without it, run `make check` yourself.
+- A new merchant directory under the web root needs an explicit mount in `docker-compose.yml`.
 - Hosted project DB configs must use host `mysql`, not `localhost`. Those configs live in the sibling repos, so nothing here checks it.
 - Hosted Yii code must stay PHP 5.6-compatible: no scalar type hints, return types, or `??`.
-- Changing `PHP_VERSION` in `.env` needs a rebuild: `docker compose up -d --build`.

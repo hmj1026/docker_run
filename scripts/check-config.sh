@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# 設定檔守門檢查：compose 語法、ini 一致性、mysql 權限、CRLF、nginx -t
-# 用法: bash scripts/check-config.sh
+# 設定檔守門檢查：compose 語法、掛載、ini 一致性、CVE 緩解、mysql 權限、CRLF、文件連結、nginx -t
+# 用法: bash scripts/check-config.sh [檢查函式名...]（預設全部，例: check_doc_links）
 
 set -euo pipefail
 
@@ -73,12 +73,12 @@ check_ini_parity() {
 
 # 3. mysql 設定檔不可 world-writable
 check_mysql_perm() {
-  local name="mysql conf.d 非 world-writable" f perm bad=0
+  local name="mysql conf.d 非 world-writable" f bad=0
   for f in mysql/conf.d/*.cnf mysql/mariadb101/conf.d/*.cnf; do
     [ -e "${f}" ] || continue
-    perm="$(stat -c '%a' "${f}")"
-    if [ $(( 8#${perm} & 8#002 )) -ne 0 ]; then
-      echo "      ${f} 權限 ${perm} (mysqld 會忽略；執行 make preflight)"
+    # 用 find 而非 stat：GNU 與 BSD/macOS 的 stat 參數不同
+    if [ -n "$(find "${f}" -perm -002)" ]; then
+      echo "      ${f} 為 world-writable (mysqld 會忽略；執行 make preflight)"
       bad=1
     fi
   done
@@ -145,8 +145,9 @@ check_web_mounts() {
     skip "${name}" "docker 或 jq 不可用"
     return
   fi
-  out="$(docker compose config --no-interpolate --format json 2>/dev/null | jq -r '
-    def web: map(select(startswith("/var/www/www.posdev/") or test("^\\$\\{[A-Z_]+_CONTAINER_PATH\\}$"))) | sort;
+  # 以 .env.example 補齊變數，結果不受本機 .env 缺漏影響；'*' 納入 php84 等 profile 服務
+  out="$(COMPOSE_PROFILES='*' docker compose --env-file .env.example config --format json 2>/dev/null | jq -r '
+    def web: map(select(startswith("/var/www/www.posdev/"))) | sort;
     [.services | to_entries[] | {k: .key, t: [.value.volumes[]?.target]}] as $svcs
     | ($svcs | map(select(.t | index("/var/www/www.posdev")))) as $web
     | ($web | map(.t | web) | add | unique) as $all
@@ -163,13 +164,69 @@ check_web_mounts() {
   fi
 }
 
-check_compose
-check_web_mounts
-check_ini_parity
-check_mysql_perm
-check_crlf
-check_nginx
-check_daemon_pools
+# 8. CVE-2026-109618 / 109619（背景見 docs/VERSION_REFERENCE.md）
+#    官方映像：php.ini 與 FPM pool 都要有緩解值；仍受維護的版本另須固定在已修補的 patch 版以上
+check_php_cve() {
+  local name="CVE-2026-109618/109619 緩解與修補版本" bad=0 dir kv key want flag file series min got
+  for dir in php/php*; do
+    [ -f "${dir}/php.ini" ] || continue
+    for kv in memory_limit=-1 post_max_size=32M upload_max_filesize=30M session.upload_progress.enabled=0; do
+      key="${kv%%=*}"; want="${kv#*=}"
+      got="$(ini_value "${dir}/php.ini" "${key}")"
+      if [ "${got}" != "${want}" ]; then
+        echo "      ${dir}/php.ini: ${key} = ${got:-<未設定>}，須為 ${want}"
+        bad=1
+      fi
+      flag="php_admin_value[${key}] = ${want}"
+      if [ "${want}" = "0" ]; then flag="php_admin_flag[${key}] = off"; fi
+      if ! grep -qF "echo \"${flag}\"" "${dir}/Dockerfile"; then
+        echo "      ${dir}/Dockerfile: FPM pool 缺少 ${flag}"
+        bad=1
+      fi
+    done
+  done
+  while read -r file series min; do
+    got="$(sed -nE 's/^(FROM php:|ARG PHP_PKG_VERSION=)([0-9.]+)-.*/\2/p' "${file}")"
+    case "${got}" in
+      "${series}".*) if [ "${got##*.}" -ge "${min}" ]; then continue; fi ;;
+    esac
+    echo "      ${file}: PHP ${got:-<未知>}，須固定為 ${series}.${min} 以上"
+    bad=1
+  done <<'PATCHED'
+php/php82/Dockerfile 8.2 35
+php/php83/Dockerfile 8.3 36
+php/php84/Dockerfile 8.4 27
+php/php84vm1/Dockerfile 8.4 27
+php/php85/Dockerfile 8.5 12
+PATCHED
+  if [ "${bad}" -eq 0 ]; then pass "${name}"; else fail "${name}"; fi
+}
+
+# 9. 版控檔案引用的 docs/ 路徑與 Markdown 相對連結必須存在
+check_doc_links() {
+  local name="文件連結有效" bad=0 file line ref target
+  while IFS=: read -r file line ref; do
+    case "${ref}" in
+      *://*|"](mailto:"*) continue ;;
+      "]("*) ref="${ref#"]("}"; target="$(dirname "${file}")/${ref}" ;;
+      *) target="${ref}" ;;
+    esac
+    if [ ! -e "${target}" ]; then
+      echo "      ${file}:${line} 指向不存在的 ${ref}"
+      bad=1
+    fi
+  done < <(
+    git grep -noE 'docs/[A-Za-z0-9_./-]+\.(md|example)'
+    git grep -noE '\]\([^)#[:space:]]+' -- '*.md'
+  )
+  if [ "${bad}" -eq 0 ]; then pass "${name}"; else fail "${name}"; fi
+}
+
+if [ "$#" -eq 0 ]; then
+  set -- check_compose check_web_mounts check_ini_parity check_php_cve check_mysql_perm \
+    check_crlf check_doc_links check_nginx check_daemon_pools
+fi
+for check in "$@"; do "${check}"; done
 
 if [ "${FAILED}" -ne 0 ]; then
   echo "結果: FAIL"

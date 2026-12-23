@@ -66,7 +66,7 @@ preflight:
 	@changed=0; \
 	for f in mysql/conf.d/*.cnf mysql/mariadb101/conf.d/*.cnf; do \
 	  [ -e "$$f" ] || continue; \
-	  if [ "$$(stat -c '%a' "$$f")" != "644" ]; then chmod 644 "$$f"; changed=1; fi; \
+	  if [ -n "$$(find "$$f" ! -perm 644)" ]; then chmod 644 "$$f"; changed=1; fi; \
 	done; \
 	if [ "$$changed" = "1" ]; then echo "preflight: 已將 mysql 設定檔 (*.cnf) 權限修正為 644"; fi
 

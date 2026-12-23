@@ -9,7 +9,7 @@
 | 5.6     | 2.5.5      | `xdebug.coverage_enable=1`（預設啟用） |
 | 7.4+    | 3.x        | `xdebug.mode=coverage`（step debug 預設關閉） |
 
-📖 **詳細文件**: [docs/PHP_COMPOSER_PHPUNIT_SETUP.md](docs/PHP_COMPOSER_PHPUNIT_SETUP.md)
+📖 **詳細文件**: [docs/VERSION_REFERENCE.md](docs/VERSION_REFERENCE.md)
 
 🧪 **快速測試**:
 ```bash
