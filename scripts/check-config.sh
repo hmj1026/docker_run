@@ -227,8 +227,46 @@ check_doc_links() {
   if [ "${bad}" -eq 0 ]; then pass "${name}"; else fail "${name}"; fi
 }
 
+# 10. 設定必須真的生效。寫了卻沒有任何東西讀取的設定，修改時不會有錯誤，也不會有作用
+check_settings_used() {
+  local name="設定皆有作用" bad=0 key file svc script
+  while read -r key; do
+    if git grep -qE '[$][({]?'"${key}"'([^A-Za-z0-9_]|$)' -- 'docker-compose*.yml' Makefile make scripts; then continue; fi
+    echo "      .env.example: ${key} 沒有被 Compose、Makefile 或 scripts/ 讀取，請移除或接上"
+    bad=1
+  done < <(sed -nE 's/^([A-Z][A-Z0-9_]*)=.*/\1/p' .env.example)
+
+  while IFS=: read -r file key; do
+    if grep -qE '[$][{]?'"${key}"'([^A-Za-z0-9_]|$)' "${file}"; then continue; fi
+    echo "      ${file}: ARG ${key} 宣告後未使用，請移除；PHP 設定寫在同目錄的 php.ini"
+    bad=1
+  done < <(git grep -oE '^ARG [A-Za-z0-9_]+' -- '*Dockerfile' | sed 's/:ARG /:/')
+
+  if need_tools "${name} (容器內腳本)" docker jq; then
+    while read -r svc script key; do
+      echo "      docker-compose.yml: ${svc} 的 environment 缺少 ${key}，scripts/${script} 會一直使用預設值"
+      bad=1
+    done < <(container_script_env_gaps)
+  fi
+  if [ "${bad}" -eq 0 ]; then pass "${name}"; else fail "${name}"; fi
+}
+
+# 列出「掛載到容器的 scripts/*.sh 讀取、但該服務 environment 未傳入」的變數: <服務> <腳本> <變數>
+container_script_env_gaps() {
+  local svc script env key
+  while IFS=$'\t' read -r svc script env; do
+    while read -r key; do
+      if grep -qE "^[[:space:]]*(local |export )?${key}=" "scripts/${script}"; then continue; fi
+      case ",${env}," in *",${key},"*) ;; *) echo "${svc} ${script} ${key}" ;; esac
+    done < <(grep -oE '\$\{[A-Z][A-Z0-9_]*' "scripts/${script}" | sed 's/^..//' | sort -u)
+  done < <(COMPOSE_PROFILES='*' docker compose --env-file .env.example config --format json 2>/dev/null | jq -r '
+    .services | to_entries[] | . as $s | .value.volumes[]?
+    | select((.source // "") | test("/scripts/[^/]+\\.sh$"))
+    | [$s.key, (.source | split("/") | last), (($s.value.environment // {}) | keys | join(","))] | @tsv')
+}
+
 if [ "$#" -eq 0 ]; then
-  set -- check_compose check_web_mounts check_ini_parity check_php_cve check_mysql_perm \
+  set -- check_compose check_web_mounts check_settings_used check_ini_parity check_php_cve check_mysql_perm \
     check_crlf check_doc_links check_nginx check_daemon_pools
 fi
 DONE=0

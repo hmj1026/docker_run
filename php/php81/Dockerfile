@@ -4,13 +4,6 @@
 # ================================================
 FROM php:8.1-fpm-bullseye
 
-# 設定環境變數
-ARG PHP_MEMORY_LIMIT=512M
-ARG PHP_UPLOAD_MAX_FILESIZE=100M
-ARG PHP_POST_MAX_SIZE=100M
-ARG PHP_MAX_EXECUTION_TIME=300
-ARG PHP_TIMEZONE=Asia/Taipei
-
 # 設定工作目錄
 WORKDIR /var/www
 

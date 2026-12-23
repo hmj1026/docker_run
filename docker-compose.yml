@@ -51,12 +51,6 @@ services:
       labels:
         org.opencontainers.image.revision: ${GIT_SHA:-unknown}
         posdev.php-version: ${PHP_VERSION}
-      args:
-        PHP_MEMORY_LIMIT: ${PHP_MEMORY_LIMIT}
-        PHP_UPLOAD_MAX_FILESIZE: ${PHP_UPLOAD_MAX_FILESIZE}
-        PHP_POST_MAX_SIZE: ${PHP_POST_MAX_SIZE}
-        PHP_MAX_EXECUTION_TIME: ${PHP_MAX_EXECUTION_TIME}
-        PHP_TIMEZONE: ${PHP_TIMEZONE}
     container_name: ${COMPOSE_PROJECT_NAME}_php
     entrypoint: ["/bin/bash", "/usr/local/bin/php-entrypoint.sh"]
     volumes:
@@ -71,6 +65,7 @@ services:
       - ./scripts/php-entrypoint.sh:/usr/local/bin/php-entrypoint.sh:ro
     environment:
       - PHP_VERSION=${PHP_VERSION}
+      - HOST_GID=${HOST_GID}
       - MYSQL_HOST=mysql
       - MYSQL_PORT=3306
       - MYSQL_DATABASE=${MYSQL_DATABASE}
@@ -106,12 +101,6 @@ services:
       labels:
         org.opencontainers.image.revision: ${GIT_SHA:-unknown}
         posdev.php-version: "84"
-      args:
-        PHP_MEMORY_LIMIT: ${PHP_MEMORY_LIMIT}
-        PHP_UPLOAD_MAX_FILESIZE: ${PHP_UPLOAD_MAX_FILESIZE}
-        PHP_POST_MAX_SIZE: ${PHP_POST_MAX_SIZE}
-        PHP_MAX_EXECUTION_TIME: ${PHP_MAX_EXECUTION_TIME}
-        PHP_TIMEZONE: ${PHP_TIMEZONE}
     container_name: ${COMPOSE_PROJECT_NAME}_php84
     entrypoint: ["/bin/bash", "/usr/local/bin/php-entrypoint.sh"]
     volumes:
@@ -127,6 +116,7 @@ services:
       - ./scripts/php-entrypoint.sh:/usr/local/bin/php-entrypoint.sh:ro
     environment:
       - PHP_VERSION=84
+      - HOST_GID=${HOST_GID}
       - HOME=/work
       - COMPOSER_HOME=/work/.composer
       - MYSQL_HOST=mysql
@@ -178,6 +168,7 @@ services:
       - ./scripts/php-entrypoint.sh:/usr/local/bin/php-entrypoint.sh:ro
     environment:
       - PHP_VERSION=84
+      - HOST_GID=${HOST_GID}
       - MYSQL_HOST=mysql
       - MYSQL_PORT=3306
       - MYSQL_DATABASE=${MYSQL_DATABASE}

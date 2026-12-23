@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # HTTP 冒煙測試：對運行中的環境逐一請求路徑，檢查狀態碼與錯誤頁標記。
 # 用法: bash scripts/smoke.sh [路徑...]
-#   路徑來源優先序: 參數 > 環境變數 SMOKE_PATHS（空白分隔） > docker-compose.web-root.yml 的掛載 > /dev/
+#   路徑來源優先序: 參數 > 環境變數 SMOKE_PATHS（逗號或空白分隔） > docker-compose.web-root.yml 的掛載 > /dev/
 
 set -euo pipefail
 
@@ -20,7 +20,7 @@ PATHS=()
 if [ "$#" -gt 0 ]; then
   PATHS=("$@")
 elif [ -n "${SMOKE_PATHS:-}" ]; then
-  read -r -a PATHS <<< "${SMOKE_PATHS}"
+  IFS=', ' read -r -a PATHS <<< "${SMOKE_PATHS}"
 else
   while IFS= read -r p; do
     [ -z "${p}" ] || PATHS+=("${p}")
