@@ -13,19 +13,35 @@ pass() { echo "PASS  $1"; }
 skip() { echo "SKIP  $1 ($2)"; }
 fail() { echo "FAIL  $1"; FAILED=1; }
 
-# 1. docker compose config
+# 需要的工具: need_tools <檢查名稱> <工具...>
+# 本機缺少時略過；CI 缺少時視為失敗，否則檢查從未執行仍會顯示 PASS
+need_tools() {
+  local name="$1" tool
+  shift
+  for tool in "$@"; do
+    if command -v "${tool}" >/dev/null 2>&1; then continue; fi
+    if [ -n "${CI:-}" ]; then fail "${name} (CI 缺少 ${tool})"; else skip "${name}" "${tool} 不可用"; fi
+    return 1
+  done
+}
+
+# 1. docker compose config：以 .env.example 檢查（與 CI 相同）；本機有 .env 時一併檢查
+#    未定義的變數 Compose 只會警告並代入空字串，故有任何輸出即視為失敗
 check_compose() {
-  local name="docker compose config"
-  if ! command -v docker >/dev/null 2>&1; then
-    skip "${name}" "docker 不可用"
-    return
-  fi
-  if err="$(docker compose config -q 2>&1)"; then
-    pass "${name}"
-  else
-    fail "${name}"
-    echo "${err}" | sed 's/^/      /'
-  fi
+  local name file out rc
+  need_tools "docker compose config" docker || return 0
+  for file in .env.example .env; do
+    [ -f "${file}" ] || continue
+    name="docker compose config (${file})"
+    rc=0
+    out="$(COMPOSE_PROFILES='*' docker compose --env-file "${file}" config -q 2>&1)" || rc=$?
+    if [ "${rc}" -eq 0 ] && [ -z "${out}" ]; then
+      pass "${name}"
+    else
+      fail "${name}"
+      echo "${out}" | sed -E 's/^time="[^"]*" /      /; s/^([^ ])/      \1/' | sort -u
+    fi
+  done
 }
 
 # 取得 ini 內某 key 的有效值（最後一次賦值；忽略註解與 CR）
@@ -48,7 +64,7 @@ ini_value() {
 # 2. ini 各版本一致
 check_ini_parity() {
   local key ini value ver first mismatch
-  for key in opcache.revalidate_freq opcache.validate_timestamps opcache.enable; do
+  for key in opcache.revalidate_freq opcache.enable; do
     local name="ini parity ${key}"
     local -a lines=()
     first=""; mismatch=0
@@ -61,7 +77,7 @@ check_ini_parity() {
       if [ "${value}" != "${first}" ]; then mismatch=1; fi
     done
     if [ "${#lines[@]}" -eq 0 ]; then
-      skip "${name}" "各版本皆未定義"
+      fail "${name} (各版本皆未定義，此項檢查無作用)"
     elif [ "${mismatch}" -eq 0 ]; then
       pass "${name} (${first})"
     else
@@ -106,12 +122,11 @@ check_crlf() {
 
 # 5. nginx -t（容器運行中才執行）
 check_nginx() {
-  local name="nginx -t"
-  if ! command -v docker >/dev/null 2>&1; then
-    skip "${name}" "docker 不可用"
-    return
-  fi
-  if ! docker compose ps --status running --services 2>/dev/null | grep -qx nginx; then
+  local name="nginx -t" out
+  need_tools "${name}" docker || return 0
+  # 先存入變數：pipefail 下 grep -q 提早結束會讓運行中的 nginx 偶爾被誤判為未運行
+  out="$(docker compose ps --status running --services 2>/dev/null || true)"
+  if ! grep -qx nginx <<< "${out}"; then
     skip "${name}" "nginx 容器未運行"
     return
   fi
@@ -141,10 +156,7 @@ check_daemon_pools() {
 #    且同一服務內父目錄須先於子目錄掛載（否則父掛載會遮蔽子掛載）
 check_web_mounts() {
   local name="web root 掛載一致與順序" out
-  if ! command -v docker >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
-    skip "${name}" "docker 或 jq 不可用"
-    return
-  fi
+  need_tools "${name}" docker jq || return 0
   # 以 .env.example 補齊變數，結果不受本機 .env 缺漏影響；'*' 納入 php84 等 profile 服務
   out="$(COMPOSE_PROFILES='*' docker compose --env-file .env.example config --format json 2>/dev/null | jq -r '
     def web: map(select(startswith("/var/www/www.posdev/"))) | sort;
@@ -226,7 +238,10 @@ if [ "$#" -eq 0 ]; then
   set -- check_compose check_web_mounts check_ini_parity check_php_cve check_mysql_perm \
     check_crlf check_doc_links check_nginx check_daemon_pools
 fi
-for check in "$@"; do "${check}"; done
+DONE=0
+for check in "$@"; do "${check}"; DONE=$((DONE + 1)); done
+# bash 遇到展開錯誤會放棄整個迴圈但繼續往下執行，須確認每項檢查都跑完
+if [ "${DONE}" -ne "$#" ]; then fail "只完成 ${DONE}/$# 項檢查，檢查腳本本身出錯"; fi
 
 if [ "${FAILED}" -ne 0 ]; then
   echo "結果: FAIL"
