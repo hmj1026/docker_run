@@ -7,10 +7,17 @@ chown -R www-data:www-data /var/www/zdnStorage/invoices_dev
 chmod -R 0777 /var/www/zdnStorage/logs
 chmod -R 0777 /var/www/zdnStorage/invoices_dev
 
-# Fix assets directories for www.posdev projects
-find /var/www/www.posdev -maxdepth 2 -name "assets" -type d -exec chown www-data:www-data {} \;
-# Yii runtime 目錄須同時可被 www-data（FPM，擁有者）與宿主機使用者（群組 HOST_GID，php84 測試）寫入；
+# 本身就是入口的 Yii 專案（index.php 與 protected 同層）需要 assets，但它被 .gitignore 忽略，新 clone 不會有；
+# www-data 無法在宿主機使用者的專案目錄建立它，會導致 Error 500。
+for project in /var/www/www.posdev/*/; do
+  if [ -f "${project}index.php" ] && [ -d "${project}protected" ] && [ ! -e "${project}assets" ]; then
+    mkdir "${project}assets" || echo "無法建立 ${project}assets"
+  fi
+done
+# assets 與 runtime 須同時可被 www-data（FPM，擁有者）與宿主機使用者（群組 HOST_GID，php84 測試）寫入；
 # 否則新掛載專案的 runtime 會導致 Error 500。2775 = 群組可寫 + setgid，新檔沿用群組。
+find /var/www/www.posdev -maxdepth 2 -name "assets" -type d \
+  -exec chown "www-data:${HOST_GID:-1000}" {} \; -exec chmod 2775 {} \;
 find /var/www/www.posdev -maxdepth 3 -type d -path "*/protected/runtime" \
   -exec chown "www-data:${HOST_GID:-1000}" {} \; -exec chmod 2775 {} \;
 

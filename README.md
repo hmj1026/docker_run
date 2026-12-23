@@ -20,15 +20,13 @@ bash scripts/test-versions.sh
 
 ## 快速開始
 
-如果您已經有 Laragon 環境，只需 3 步驟即可切換到 Docker：
 
 ```bash
 # 1. 複製並設定環境變數
 cp .env.example .env
 # 編輯 .env，確認路徑正確（見下方「環境設定」）
 
-# 2. 停止 Laragon（避免 PORT 衝突）
-# 手動停止 Laragon 所有服務
+# 2. 確認 80、443、3306 未被其他服務占用
 
 # 3. 啟動 Docker 環境
 docker compose build --no-cache
@@ -49,8 +47,6 @@ docker compose up -d
 |------|----------------|---------|
 | Linux / WSL2 | Docker CE + Compose v2 plugin；需啟用 systemd | `/home/<username>/projects/...` |
 | macOS | [Docker Desktop for Mac](https://docs.docker.com/desktop/install/mac-install/)（Compose v2 內建） | `/Users/<username>/projects/...` |
-| Windows (WSL2) | WSL2 內安裝 Docker CE（效能最佳）或 Docker Desktop with WSL2 backend | `/home/<username>/projects/...` |
-| Windows (Docker Desktop) | [Docker Desktop for Windows](https://docs.docker.com/desktop/install/windows-install/) | `C:/Users/<username>/projects/...`（正斜線） |
 
 ## 專案目錄結構要求
 
@@ -152,8 +148,8 @@ WEB_ROOT_PATH=/home/<username>/projects/www.posdev
 
 #### 4. 設定 hosts 檔案
 ```bash
-# Windows: 編輯 C:\Windows\System32\drivers\etc\hosts（需管理員權限）
 # macOS/Linux: 編輯 /etc/hosts（需 sudo）
+# WSL2 搭配 Windows 瀏覽器: 改編輯 Windows 端的 C:\Windows\System32\drivers\etc\hosts（需管理員權限）
 
 # 添加以下行：
 127.0.0.1 www.posdev.test
@@ -161,15 +157,9 @@ WEB_ROOT_PATH=/home/<username>/projects/www.posdev
 
 #### 5. 確認 PORT 未被占用
 ```bash
-# Linux / macOS:
 lsof -i :80
 lsof -i :443
 lsof -i :3306
-
-# Windows (PowerShell):
-# netstat -ano | findstr :80
-# netstat -ano | findstr :443
-# netstat -ano | findstr :3306
 ```
 
 #### 6. 確認 SSL 憑證存在
@@ -186,7 +176,7 @@ docker ps  # 應該顯示容器列表（可能為空）
 # Linux / WSL2 (Docker CE):
 systemctl status docker
 
-# macOS / Windows (Docker Desktop): 確認 Docker Desktop 已啟動
+# macOS: 確認 Docker Desktop 已啟動
 docker info >/dev/null 2>&1 && echo "Docker is running"
 ```
 
@@ -285,7 +275,7 @@ docker exec -i pos_php php --ri xdebug | grep -E "version|mode|coverage"
   - 確認 `protected/config/dev3.php` 的 DB host 指向 `mysql`，帳密與 MySQL 容器一致。
   - 確認 MySQL 容器有對應 DB/使用者。
 - 找不到 `../yii_framework`：請確保 `.env` 路徑與 `docker-compose.web-root.yml` 的卷掛載一致（如上預設）。
-- 掛載失敗：確認 `.env` 路徑格式正確（Linux/WSL2: `/home/...`，macOS: `/Users/...`，Windows: `C:/Users/...`），並確認 Docker 服務正在執行。
+- 掛載失敗：確認 `.env` 路徑格式正確（Linux/WSL2: `/home/...`，macOS: `/Users/...`），並確認 Docker 服務正在執行。
 
 ## 停止 / 清理
 ```bash
@@ -393,7 +383,7 @@ docker compose logs mysql | tail -20
 
 | 問題現象 | 可能原因 | 解決方式 |
 |---------|---------|---------|
-| 容器無法啟動 | PORT 被占用 | 停止 Laragon 或其他服務 |
+| 容器無法啟動 | PORT 被占用 | 停止占用該 PORT 的服務 |
 | 404 錯誤 | Nginx 配置或路徑掛載錯誤 | 檢查 .env 路徑設定 |
 | 商戶目錄 404 (dev3, 186 等) | 缺少該商戶的個別掛載 | 在 `docker-compose.web-root.yml` 加入 `${WEB_ROOT_PATH}/<dir>:/var/www/www.posdev/<dir>`，再執行 `make up` |
 | zdnStorage 權限錯誤 | 新建目錄權限不正確 | 等待 60 秒（背景修復程序會自動修正），或重啟容器 |
