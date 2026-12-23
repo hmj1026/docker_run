@@ -145,7 +145,7 @@ check_daemon_pools() {
   fi
 }
 
-# 7. 掛載 /var/www/www.posdev 的服務，子掛載集合須一致（新增商戶目錄須同時加到 nginx 與各 php 服務）
+# 7. 掛載 /var/www/www.posdev 的服務，子掛載集合須一致（掛載只寫在 docker-compose.web-root.yml）
 #    且同一服務內父目錄須先於子目錄掛載（否則父掛載會遮蔽子掛載）
 check_web_mounts() {
   local name="web root 掛載一致與順序" out
@@ -156,7 +156,7 @@ check_web_mounts() {
     [.services | to_entries[] | {k: .key, t: [.value.volumes[]?.target]}] as $svcs
     | ($svcs | map(select(.t | index("/var/www/www.posdev")))) as $web
     | ($web | map(.t | web) | add | unique) as $all
-    | ($web[] | . as $s | ($all - ($s.t | web))[] | "missing \($s.k): \(.) (須在所有 web root 服務加入相同掛載)"),
+    | ($web[] | . as $s | ($all - ($s.t | web))[] | "missing \($s.k): \(.) (掛載只能寫在 docker-compose.web-root.yml，不可加在個別服務)"),
       ($svcs[] | . as $s | range(0; $s.t | length) as $i | range($i + 1; $s.t | length) as $j
         | select($s.t[$i] | startswith($s.t[$j] + "/"))
         | "order \($s.k): \($s.t[$i]) 掛載於父目錄 \($s.t[$j]) 之前 (父目錄須先掛載)")

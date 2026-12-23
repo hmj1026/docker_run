@@ -1,0 +1,31 @@
+# nginx 與所有 PHP 服務共用的專案掛載（docker-compose.yml 以 extends 引用）
+# 新增專案或商戶目錄只改這個檔案，所有服務會一起生效；smoke.sh 也由此取得測試路徑
+services:
+  web-root:
+    volumes:
+      # 專案目錄掛載（順序重要：先掛載父目錄，再掛載子目錄）
+      - ${WEB_ROOT_PATH}:/var/www/www.posdev
+      # 子專案目錄覆蓋掛載
+      - ${PROJECT_PATH}:${PROJECT_CONTAINER_PATH}
+      # zdpos-217 的 .scratch symlink 指向此目錄；整合測試寫入 .scratch 需可解析
+      - ${SCRATCH_DOCS_PATH}:${SCRATCH_DOCS_CONTAINER_PATH}
+      - ${PROJECT_OKL_PATH}:${PROJECT_OKL_CONTAINER_PATH}
+      - ${PROJECT_CONDUCTOR_PATH}:/var/www/www.posdev/conductor_dev
+      - ${YII_FRAMEWORK_PATH}:/var/www/www.posdev/yii_framework
+      # MyPOS KDS 專案 (Laravel)
+      - ${MYPOS_KDS_PATH}:/var/www/www.posdev/mypos_kds
+      - ${MYPOS_DEV3_PATH}:/var/www/www.posdev/mypos_dev3
+      # MIDC2 行動資訊中心 (Laravel 5.4)
+      - ${MIDC2_PATH:-${WEB_ROOT_PATH}/../MIDC2}:/var/www/www.posdev/MIDC2
+      # 商戶入口目錄（個別掛載確保子目錄正確覆蓋父掛載）
+      - ${WEB_ROOT_PATH}/dev3:/var/www/www.posdev/dev3
+      - ${WEB_ROOT_PATH}/dev4:/var/www/www.posdev/dev4
+      - ${WEB_ROOT_PATH}/186:/var/www/www.posdev/186
+      - ${WEB_ROOT_PATH}/bdfy:/var/www/www.posdev/bdfy
+      - ${WEB_ROOT_PATH}/oklao:/var/www/www.posdev/oklao
+      - ${WEB_ROOT_PATH}/neiwei:/var/www/www.posdev/neiwei
+      - ${WEB_ROOT_PATH}/popcorn:/var/www/www.posdev/popcorn
+      - ${WEB_ROOT_PATH}/winelake:/var/www/www.posdev/winelake
+      - ${WEB_ROOT_PATH}/oklao2:/var/www/www.posdev/oklao2
+      # Notifier 通知服務專案
+      - ${NOTIFIER_PATH}:/var/www/notifier

@@ -6,15 +6,18 @@
 
 set -euo pipefail
 
-# ================================================
-# 支援的版本清單
-# ================================================
-SUPPORTED_PHP_VERSIONS=("56" "74" "80" "81" "82" "83" "84" "85")
-SUPPORTED_MYSQL_VERSIONS=("5.7" "8.0" "8.4")
-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 ENV_FILE="${ROOT_DIR}/.env"
+# shellcheck source=scripts/_env.sh
+source "${SCRIPT_DIR}/_env.sh"
+
+# ================================================
+# 支援的版本清單
+# ================================================
+SUPPORTED_PHP_VERSIONS=()
+while IFS= read -r v; do SUPPORTED_PHP_VERSIONS+=("${v}"); done < <(php_versions "${ROOT_DIR}")
+SUPPORTED_MYSQL_VERSIONS=("5.7" "8.0" "8.4")
 
 # ================================================
 # 驗證版本是否支援

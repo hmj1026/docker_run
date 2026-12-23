@@ -41,4 +41,6 @@ umask 0000
 WATCHER_PID=$!
 trap "kill $WATCHER_PID 2>/dev/null" TERM INT
 
-exec php-fpm -F
+# 執行傳入的指令（docker compose run php <指令>、php84vm1 的 php-fpm8.4）；未傳入時啟動 php-fpm
+if [ "$#" -eq 0 ]; then set -- php-fpm -F; fi
+exec "$@"

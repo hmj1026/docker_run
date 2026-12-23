@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 共用：安全載入 .env（僅解析 KEY=VALUE，不執行內容；已存在的環境變數優先）
+# 共用函式。load_env：安全載入 .env（僅解析 KEY=VALUE，不執行內容；已存在的環境變數優先）
 # 用法: source scripts/_env.sh ; load_env "$ROOT_DIR"
 # 可用 ENV_FILE 指定其他檔案（同時設定 COMPOSE_ENV_FILES 讓 docker compose 讀同一份）
 
@@ -17,4 +17,13 @@ load_env() {
     if [[ "${val}" =~ ^\"(.*)\"$ ]] || [[ "${val}" =~ ^\'(.*)\'$ ]]; then val="${BASH_REMATCH[1]}"; fi
     if [ -z "${!key+x}" ]; then export "${key}=${val}"; fi
   done < "${file}"
+}
+
+# 支援的 PHP 版本：php/php<兩位數>/ 目錄即清單（php84vm1 等變體不列入）
+php_versions() {
+  local dir
+  for dir in "$1"/php/php[0-9][0-9]/; do
+    dir="${dir%/}"
+    echo "${dir##*/php}"
+  done
 }
