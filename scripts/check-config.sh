@@ -101,23 +101,16 @@ check_mysql_perm() {
   if [ "${bad}" -eq 0 ]; then pass "${name}"; else fail "${name}"; fi
 }
 
-# 4. 不得含 CRLF
+# 4. 不得含 CRLF。.gitattributes 已讓索引一律為 LF；此處擋下工作目錄中的 CRLF（WSL 編輯器寫入後 bash 會直接出錯）
 check_crlf() {
-  local name="無 CRLF 換行" f bad=0
-  local -a files=(docker-compose.yml Makefile)
-  while IFS= read -r f; do files+=("${f}"); done < <(
-    find nginx/conf.d -type f -name '*.conf' 2>/dev/null | sort
-    find scripts -maxdepth 1 -type f -name '*.sh' 2>/dev/null | sort
-    find php -maxdepth 2 -type f -name Dockerfile 2>/dev/null | sort
-  )
-  for f in "${files[@]}"; do
-    [ -f "${f}" ] || continue
-    if grep -q $'\r' "${f}"; then
-      echo "      ${f}"
-      bad=1
-    fi
-  done
-  if [ "${bad}" -eq 0 ]; then pass "${name}"; else fail "${name}"; fi
+  local name="無 CRLF 換行" out
+  out="$(git ls-files --eol | grep -E '^i/(crlf|mixed)|[[:space:]]w/(crlf|mixed)' || true)"
+  if [ -z "${out}" ]; then
+    pass "${name}"
+  else
+    fail "${name} (修正: sed -i 's/\r$//' <檔案>，再 git add --renormalize <檔案>)"
+    echo "${out}" | sed 's/^/      /'
+  fi
 }
 
 # 5. nginx -t（容器運行中才執行）
