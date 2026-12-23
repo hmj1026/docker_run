@@ -11,8 +11,6 @@ nginx/ssl/*.bak*
 mysql/init/*
 !mysql/init/.gitkeep
 
-.hyperweave/
-
 # Auto-generated session files
 AGENTS.md
 compact-notes/
@@ -32,12 +30,11 @@ logs/test/
 logs/php84/
 logs/mariadb101/
 data/mariadb101/
-.claude/artifacts/
 
-# dhpk project-local sync (Codex / Cursor / shared agents projection)
-.agents/
-.codex/
-.cursor/
-
-# Agent/session scratch (verify logs, proposal-analysis, diagnostics; not SSOT)
-.scratch/
+# 代理與編輯器工具的目錄由安裝程式產生，不進版控：根目錄的隱藏目錄預設忽略，要納入版控的才在此列出
+/.*/
+!/.githooks/
+!/.github/
+!/.claude/
+/.claude/*
+!/.claude/settings.local.json

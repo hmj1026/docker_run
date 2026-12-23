@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# pre-commit: 暫存檔涉及環境設定時執行完整 scripts/check-config.sh；僅涉及文件時只檢查連結
+# pre-commit: 執行 scripts/check-config.sh；僅涉及文件時只執行文件相關檢查
 set -euo pipefail
 
 ROOT_DIR="$(git rev-parse --show-toplevel)"
 cd "${ROOT_DIR}"
 
+# 只有全部都是文件時才走捷徑；其他檔案（含新增的檔案類型）一律執行完整檢查
 staged="$(git diff --cached --name-only)"
-if grep -Eq '^(docker-compose\.yml|\.env\.example|Makefile|make/|nginx/|php/|mysql/|scripts/)' <<< "${staged}"; then
+if grep -qvE '\.md$|^docs/' <<< "${staged}"; then
   bash scripts/check-config.sh
-elif grep -Eq '\.md$|^docs/' <<< "${staged}"; then
-  bash scripts/check-config.sh check_doc_links
+else
+  bash scripts/check-config.sh check_doc_links check_crlf check_private_names
 fi

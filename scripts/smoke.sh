@@ -1,20 +1,16 @@
 #!/usr/bin/env bash
 # HTTP 冒煙測試：對運行中的環境逐一請求路徑，檢查狀態碼與錯誤頁標記。
 # 用法: bash scripts/smoke.sh [路徑...]
-#   路徑來源優先序: 參數 > 環境變數 SMOKE_PATHS（空白分隔） > docker-compose.yml 的 nginx 商戶掛載 > /dev/
+#   路徑來源優先序: 參數 > 環境變數 SMOKE_PATHS（逗號或空白分隔） > docker-compose.web-root.yml 的掛載 > /dev/
 
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HOST="www.posdev.test"
 
-# 由 nginx 服務的 volumes 取出掛載到 /var/www/www.posdev/<dir> 的目錄
+# 取出掛載到 /var/www/www.posdev/<dir> 的目錄
 default_paths() {
-  tr -d '\r' < "${ROOT_DIR}/docker-compose.yml" \
-    | awk '
-        /^  [a-z_]+:[[:space:]]*$/ { svc = $1; next }
-        svc == "nginx:" { print }' \
-    | grep -oE ':/var/www/www\.posdev/[A-Za-z0-9_.-]+[[:space:]]*$' \
+  grep -oE ':/var/www/www\.posdev/[A-Za-z0-9_.-]+[[:space:]]*$' "${ROOT_DIR}/docker-compose.web-root.yml" \
     | sed -E 's#^:/var/www/www\.posdev/##; s/[[:space:]]+$//' \
     | sort -u \
     | sed -E 's#^(.*)$#/\1/#'
@@ -24,7 +20,7 @@ PATHS=()
 if [ "$#" -gt 0 ]; then
   PATHS=("$@")
 elif [ -n "${SMOKE_PATHS:-}" ]; then
-  read -r -a PATHS <<< "${SMOKE_PATHS}"
+  IFS=', ' read -r -a PATHS <<< "${SMOKE_PATHS}"
 else
   while IFS= read -r p; do
     [ -z "${p}" ] || PATHS+=("${p}")

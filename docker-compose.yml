@@ -3,6 +3,9 @@ services:
   # Nginx Web Server
   # ================================================
   nginx:
+    extends:
+      file: docker-compose.web-root.yml
+      service: web-root
     build:
       context: ./nginx
       dockerfile: Dockerfile
@@ -19,32 +22,6 @@ services:
       # Nginx 配置
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - ./nginx/ssl:/etc/nginx/ssl:ro
-      # 專案目錄掛載（順序重要：先掛載父目錄，再掛載子目錄）
-      - ${WEB_ROOT_PATH}:/var/www/www.posdev
-      # 子專案目錄覆蓋掛載
-      - ${PROJECT_PATH}:${PROJECT_CONTAINER_PATH}
-      # zdpos-217 的 .scratch symlink 指向此目錄；整合測試寫入 .scratch 需可解析
-      - ${SCRATCH_DOCS_PATH}:${SCRATCH_DOCS_CONTAINER_PATH}
-      - ${PROJECT_OKL_PATH}:${PROJECT_OKL_CONTAINER_PATH}
-      - ${PROJECT_CONDUCTOR_PATH}:/var/www/www.posdev/conductor_dev
-      - ${YII_FRAMEWORK_PATH}:/var/www/www.posdev/yii_framework
-      # MyPOS KDS 專案 (Laravel)
-      - ${MYPOS_KDS_PATH}:/var/www/www.posdev/mypos_kds
-      - ${MYPOS_DEV3_PATH}:/var/www/www.posdev/mypos_dev3
-      # MIDC2 行動資訊中心 (Laravel 5.4)
-      - ${MIDC2_PATH:-${WEB_ROOT_PATH}/../MIDC2}:/var/www/www.posdev/MIDC2
-      # 商戶入口目錄（個別掛載確保子目錄正確覆蓋父掛載）
-      - ${WEB_ROOT_PATH}/dev3:/var/www/www.posdev/dev3
-      - ${WEB_ROOT_PATH}/dev4:/var/www/www.posdev/dev4
-      - ${WEB_ROOT_PATH}/186:/var/www/www.posdev/186
-      - ${WEB_ROOT_PATH}/bdfy:/var/www/www.posdev/bdfy
-      - ${WEB_ROOT_PATH}/oklao:/var/www/www.posdev/oklao
-      - ${WEB_ROOT_PATH}/neiwei:/var/www/www.posdev/neiwei
-      - ${WEB_ROOT_PATH}/popcorn:/var/www/www.posdev/popcorn
-      - ${WEB_ROOT_PATH}/winelake:/var/www/www.posdev/winelake
-      - ${WEB_ROOT_PATH}/oklao2:/var/www/www.posdev/oklao2
-      # Notifier 通知服務專案
-      - ${NOTIFIER_PATH}:/var/www/notifier
       # 日誌輸出
       - ./logs/nginx:/var/log/nginx
     healthcheck:
@@ -64,6 +41,9 @@ services:
   # PHP-FPM Service (動態版本)
   # ================================================
   php:
+    extends:
+      file: docker-compose.web-root.yml
+      service: web-root
     image: ${COMPOSE_PROJECT_NAME}-php:${PHP_VERSION}
     build:
       context: ./php/php${PHP_VERSION}
@@ -71,41 +51,9 @@ services:
       labels:
         org.opencontainers.image.revision: ${GIT_SHA:-unknown}
         posdev.php-version: ${PHP_VERSION}
-      args:
-        PHP_MEMORY_LIMIT: ${PHP_MEMORY_LIMIT}
-        PHP_UPLOAD_MAX_FILESIZE: ${PHP_UPLOAD_MAX_FILESIZE}
-        PHP_POST_MAX_SIZE: ${PHP_POST_MAX_SIZE}
-        PHP_MAX_EXECUTION_TIME: ${PHP_MAX_EXECUTION_TIME}
-        PHP_TIMEZONE: ${PHP_TIMEZONE}
     container_name: ${COMPOSE_PROJECT_NAME}_php
     entrypoint: ["/bin/bash", "/usr/local/bin/php-entrypoint.sh"]
     volumes:
-      # 專案目錄掛載（順序重要：先掛載父目錄，再掛載子目錄）
-      - ${WEB_ROOT_PATH}:/var/www/www.posdev
-      # 子專案目錄覆蓋掛載
-      - ${PROJECT_PATH}:${PROJECT_CONTAINER_PATH}
-      # zdpos-217 的 .scratch symlink 指向此目錄；整合測試寫入 .scratch 需可解析
-      - ${SCRATCH_DOCS_PATH}:${SCRATCH_DOCS_CONTAINER_PATH}
-      - ${PROJECT_OKL_PATH}:${PROJECT_OKL_CONTAINER_PATH}
-      - ${PROJECT_CONDUCTOR_PATH}:/var/www/www.posdev/conductor_dev
-      - ${YII_FRAMEWORK_PATH}:/var/www/www.posdev/yii_framework
-      # MyPOS KDS 專案 (Laravel)
-      - ${MYPOS_KDS_PATH}:/var/www/www.posdev/mypos_kds
-      - ${MYPOS_DEV3_PATH}:/var/www/www.posdev/mypos_dev3
-      # MIDC2 行動資訊中心 (Laravel 5.4)
-      - ${MIDC2_PATH:-${WEB_ROOT_PATH}/../MIDC2}:/var/www/www.posdev/MIDC2
-      # 商戶入口目錄（個別掛載確保子目錄正確覆蓋父掛載）
-      - ${WEB_ROOT_PATH}/dev3:/var/www/www.posdev/dev3
-      - ${WEB_ROOT_PATH}/dev4:/var/www/www.posdev/dev4
-      - ${WEB_ROOT_PATH}/186:/var/www/www.posdev/186
-      - ${WEB_ROOT_PATH}/bdfy:/var/www/www.posdev/bdfy
-      - ${WEB_ROOT_PATH}/oklao:/var/www/www.posdev/oklao
-      - ${WEB_ROOT_PATH}/neiwei:/var/www/www.posdev/neiwei
-      - ${WEB_ROOT_PATH}/popcorn:/var/www/www.posdev/popcorn
-      - ${WEB_ROOT_PATH}/winelake:/var/www/www.posdev/winelake
-      - ${WEB_ROOT_PATH}/oklao2:/var/www/www.posdev/oklao2
-      # Notifier 通知服務專案
-      - ${NOTIFIER_PATH}:/var/www/notifier
       # 日誌輸出
       - ./logs/php:/var/log/php
       # [新增] 應用程式日誌掛載點
@@ -117,6 +65,7 @@ services:
       - ./scripts/php-entrypoint.sh:/usr/local/bin/php-entrypoint.sh:ro
     environment:
       - PHP_VERSION=${PHP_VERSION}
+      - HOST_GID=${HOST_GID}
       - MYSQL_HOST=mysql
       - MYSQL_PORT=3306
       - MYSQL_DATABASE=${MYSQL_DATABASE}
@@ -141,6 +90,9 @@ services:
   # 以宿主機相同路徑掛載 PROJECTS_ROOT，worktree / .git 指標 / .scratch symlink 才能解析
   # ================================================
   php84:
+    extends:
+      file: docker-compose.web-root.yml
+      service: web-root
     profiles: ["php84"]
     image: ${COMPOSE_PROJECT_NAME}-php:84
     build:
@@ -149,36 +101,9 @@ services:
       labels:
         org.opencontainers.image.revision: ${GIT_SHA:-unknown}
         posdev.php-version: "84"
-      args:
-        PHP_MEMORY_LIMIT: ${PHP_MEMORY_LIMIT}
-        PHP_UPLOAD_MAX_FILESIZE: ${PHP_UPLOAD_MAX_FILESIZE}
-        PHP_POST_MAX_SIZE: ${PHP_POST_MAX_SIZE}
-        PHP_MAX_EXECUTION_TIME: ${PHP_MAX_EXECUTION_TIME}
-        PHP_TIMEZONE: ${PHP_TIMEZONE}
     container_name: ${COMPOSE_PROJECT_NAME}_php84
     entrypoint: ["/bin/bash", "/usr/local/bin/php-entrypoint.sh"]
     volumes:
-      # 專案目錄掛載（與 php 服務相同）
-      - ${WEB_ROOT_PATH}:/var/www/www.posdev
-      - ${PROJECT_PATH}:${PROJECT_CONTAINER_PATH}
-      - ${SCRATCH_DOCS_PATH}:${SCRATCH_DOCS_CONTAINER_PATH}
-      - ${PROJECT_OKL_PATH}:${PROJECT_OKL_CONTAINER_PATH}
-      - ${PROJECT_CONDUCTOR_PATH}:/var/www/www.posdev/conductor_dev
-      - ${YII_FRAMEWORK_PATH}:/var/www/www.posdev/yii_framework
-      - ${MYPOS_KDS_PATH}:/var/www/www.posdev/mypos_kds
-      - ${MYPOS_DEV3_PATH}:/var/www/www.posdev/mypos_dev3
-      # MIDC2 行動資訊中心 (Laravel 5.4)
-      - ${MIDC2_PATH:-${WEB_ROOT_PATH}/../MIDC2}:/var/www/www.posdev/MIDC2
-      - ${WEB_ROOT_PATH}/dev3:/var/www/www.posdev/dev3
-      - ${WEB_ROOT_PATH}/dev4:/var/www/www.posdev/dev4
-      - ${WEB_ROOT_PATH}/186:/var/www/www.posdev/186
-      - ${WEB_ROOT_PATH}/bdfy:/var/www/www.posdev/bdfy
-      - ${WEB_ROOT_PATH}/oklao:/var/www/www.posdev/oklao
-      - ${WEB_ROOT_PATH}/neiwei:/var/www/www.posdev/neiwei
-      - ${WEB_ROOT_PATH}/popcorn:/var/www/www.posdev/popcorn
-      - ${WEB_ROOT_PATH}/winelake:/var/www/www.posdev/winelake
-      - ${WEB_ROOT_PATH}/oklao2:/var/www/www.posdev/oklao2
-      - ${NOTIFIER_PATH}:/var/www/notifier
       # 宿主機路徑同構掛載（worktree、.git 指標、.scratch symlink、docker exec -w <宿主機路徑>）
       - ${PROJECTS_ROOT}:${PROJECTS_ROOT}
       # 測試暫存工作目錄 (HOME / COMPOSER_HOME) 與測試日誌
@@ -191,6 +116,7 @@ services:
       - ./scripts/php-entrypoint.sh:/usr/local/bin/php-entrypoint.sh:ro
     environment:
       - PHP_VERSION=84
+      - HOST_GID=${HOST_GID}
       - HOME=/work
       - COMPOSER_HOME=/work/.composer
       - MYSQL_HOST=mysql
@@ -220,6 +146,9 @@ services:
   # 啟動: docker compose --profile php84 up -d --no-deps php84vm1
   # ================================================
   php84vm1:
+    extends:
+      file: docker-compose.web-root.yml
+      service: web-root
     profiles: ["php84"]
     image: ${COMPOSE_PROJECT_NAME}-php:84vm1
     build:
@@ -229,35 +158,17 @@ services:
         posdev.php-version: "84vm1"
     container_name: ${COMPOSE_PROJECT_NAME}_php84vm1
     entrypoint: ["/bin/bash", "/usr/local/bin/php-entrypoint.sh"]
+    command: ["php-fpm8.4", "-F", "-O"]
     volumes:
-      - ${WEB_ROOT_PATH}:/var/www/www.posdev
-      - ${PROJECT_PATH}:${PROJECT_CONTAINER_PATH}
-      - ${SCRATCH_DOCS_PATH}:${SCRATCH_DOCS_CONTAINER_PATH}
-      - ${PROJECT_OKL_PATH}:${PROJECT_OKL_CONTAINER_PATH}
-      - ${PROJECT_CONDUCTOR_PATH}:/var/www/www.posdev/conductor_dev
-      - ${YII_FRAMEWORK_PATH}:/var/www/www.posdev/yii_framework
-      - ${MYPOS_KDS_PATH}:/var/www/www.posdev/mypos_kds
-      - ${MYPOS_DEV3_PATH}:/var/www/www.posdev/mypos_dev3
-      # MIDC2 行動資訊中心 (Laravel 5.4)
-      - ${MIDC2_PATH:-${WEB_ROOT_PATH}/../MIDC2}:/var/www/www.posdev/MIDC2
-      - ${WEB_ROOT_PATH}/dev3:/var/www/www.posdev/dev3
-      - ${WEB_ROOT_PATH}/dev4:/var/www/www.posdev/dev4
-      - ${WEB_ROOT_PATH}/186:/var/www/www.posdev/186
-      - ${WEB_ROOT_PATH}/bdfy:/var/www/www.posdev/bdfy
-      - ${WEB_ROOT_PATH}/oklao:/var/www/www.posdev/oklao
-      - ${WEB_ROOT_PATH}/neiwei:/var/www/www.posdev/neiwei
-      - ${WEB_ROOT_PATH}/popcorn:/var/www/www.posdev/popcorn
-      - ${WEB_ROOT_PATH}/winelake:/var/www/www.posdev/winelake
-      - ${WEB_ROOT_PATH}/oklao2:/var/www/www.posdev/oklao2
-      - ${NOTIFIER_PATH}:/var/www/notifier
       # 宿主機路徑同構掛載（worktree、.git 指標、.scratch symlink）
       - ${PROJECTS_ROOT}:${PROJECTS_ROOT}
       - ./logs/php84vm1:/var/log/php
       - ./logs/zdnStorage/logs:/var/www/zdnStorage/logs
       - ./logs/zdnStorage/invoices_dev:/var/www/zdnStorage/invoices_dev
-      - ./scripts/php84vm1-entrypoint.sh:/usr/local/bin/php-entrypoint.sh:ro
+      - ./scripts/php-entrypoint.sh:/usr/local/bin/php-entrypoint.sh:ro
     environment:
       - PHP_VERSION=84
+      - HOST_GID=${HOST_GID}
       - MYSQL_HOST=mysql
       - MYSQL_PORT=3306
       - MYSQL_DATABASE=${MYSQL_DATABASE}

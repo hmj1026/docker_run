@@ -1,7 +1,2 @@
-*.sh text eol=lf
-docker-compose.yml text eol=lf
-Makefile text eol=lf
-make/*.mk text eol=lf
-nginx/**/*.conf text eol=lf
-php/*/Dockerfile text eol=lf
-.githooks/* text eol=lf
+# 所有文字檔一律 LF：CRLF 會讓 bash 出錯，WSL 編輯器與 Windows 工具容易產生
+* text=auto eol=lf

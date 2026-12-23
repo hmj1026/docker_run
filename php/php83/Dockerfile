@@ -5,13 +5,6 @@
 # 固定 8.3.36：修補 CVE-2026-109618 / CVE-2026-109619 (php.net 2026-10-21)
 FROM php:8.3.36-fpm-bookworm
 
-# 設定環境變數
-ARG PHP_MEMORY_LIMIT=512M
-ARG PHP_UPLOAD_MAX_FILESIZE=100M
-ARG PHP_POST_MAX_SIZE=100M
-ARG PHP_MAX_EXECUTION_TIME=300
-ARG PHP_TIMEZONE=Asia/Taipei
-
 # 設定工作目錄
 WORKDIR /var/www
 
@@ -59,7 +52,7 @@ RUN docker-php-ext-install \
 # 安裝 Xdebug 3.x (PHP 8.3+ 相容版本)
 # 用於程式碼覆蓋率報告 (phpunit --coverage-*)
 # ================================================
-RUN pecl install xdebug && \
+RUN pecl install xdebug-3.4.7 && \
     docker-php-ext-enable xdebug
 
 RUN echo "xdebug.mode=coverage" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini && \
