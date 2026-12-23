@@ -294,9 +294,27 @@ check_pinned_downloads() {
   fi
 }
 
+# 13. 公開儲存庫不寫專案識別名稱：實際名稱放 .env，範例一律用 myproject
+#     基準值是仍在使用、無法移除的既有次數（外部腳本的環境變數、對齊 PROD 的 pool、憑證網域），只能減少
+PRIVATE_NAME='zd[p]os' # 中括號讓這一行不會符合自己
+PRIVATE_NAME_BASELINE=21
+check_private_names() {
+  local name="未新增專案識別名稱" count
+  count="$(git grep -hoiE "${PRIVATE_NAME}" | wc -l | tr -d ' ')"
+  if [ "${count}" -eq "${PRIVATE_NAME_BASELINE}" ]; then
+    pass "${name} (既有 ${count} 處)"
+  elif [ "${count}" -lt "${PRIVATE_NAME_BASELINE}" ]; then
+    fail "${name}：已減為 ${count} 處，請把 scripts/check-config.sh 的 PRIVATE_NAME_BASELINE 改為 ${count}"
+  else
+    fail "${name}：${count} 處，超過基準 ${PRIVATE_NAME_BASELINE}。請把名稱移到 .env，範例改用 myproject；目前位置:"
+    git grep -nioE "${PRIVATE_NAME}[A-Za-z0-9_-]*" | sed 's/^/      /'
+  fi
+}
+
 if [ "$#" -eq 0 ]; then
   set -- check_compose check_web_mounts check_settings_used check_ini_parity check_php_cve check_pinned_downloads check_mysql_perm \
-    check_crlf check_script_invocation check_doc_links check_nginx check_daemon_pools
+    check_crlf check_script_invocation check_private_names \
+    check_doc_links check_nginx check_daemon_pools
 fi
 DONE=0
 for check in "$@"; do "${check}"; DONE=$((DONE + 1)); done

@@ -10,5 +10,5 @@ staged="$(git diff --cached --name-only)"
 if grep -qvE '\.md$|^docs/' <<< "${staged}"; then
   bash scripts/check-config.sh
 else
-  bash scripts/check-config.sh check_doc_links check_crlf
+  bash scripts/check-config.sh check_doc_links check_crlf check_private_names
 fi

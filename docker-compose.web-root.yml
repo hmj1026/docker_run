@@ -7,7 +7,7 @@ services:
       - ${WEB_ROOT_PATH}:/var/www/www.posdev
       # 子專案目錄覆蓋掛載
       - ${PROJECT_PATH}:${PROJECT_CONTAINER_PATH}
-      # zdpos-217 的 .scratch symlink 指向此目錄；整合測試寫入 .scratch 需可解析
+      # 專案的 .scratch symlink 指向此目錄；整合測試寫入 .scratch 需可解析
       - ${SCRATCH_DOCS_PATH}:${SCRATCH_DOCS_CONTAINER_PATH}
       - ${PROJECT_OKL_PATH}:${PROJECT_OKL_CONTAINER_PATH}
       - ${PROJECT_CONDUCTOR_PATH}:/var/www/www.posdev/conductor_dev
