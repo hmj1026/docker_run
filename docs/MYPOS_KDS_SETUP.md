@@ -47,7 +47,6 @@
 - **Docker with Compose v2 plugin**（`docker compose version` 可確認）
   - Linux / WSL2: Docker CE + Compose v2 plugin
   - macOS: Docker Desktop for Mac（Compose v2 內建）
-  - Windows: WSL2 內 Docker CE 或 Docker Desktop with WSL2 backend
 - **Git**（用於專案版控）
 - **文字編輯器**（VS Code 推薦）
 
@@ -155,7 +154,7 @@ docker compose --version
 # Linux / WSL2 (Docker CE):
 systemctl status docker
 
-# macOS / Windows (Docker Desktop): 確認應用程式已啟動
+# macOS: 確認 Docker Desktop 已啟動
 docker info >/dev/null 2>&1 && echo "Docker is running"
 ```
 
@@ -212,7 +211,7 @@ location ~ ^/([^/]+)/public(/.*)?$ {
 
 ```bash
 # 將 SQL 檔案放入 mysql/init/ 目錄
-cp your-database.sql E:\projects\docker_run\mysql\init\
+cp your-database.sql mysql/init/
 
 # 重新啟動容器（會自動執行 init 目錄中的 SQL）
 docker compose down
@@ -451,7 +450,7 @@ YII_FRAMEWORK_PATH=/home/<username>/projects/yii_framework
 **錯誤訊息**：`port is already allocated`
 
 **解決方案**：
-1. 停止 Laragon 或其他服務
+1. 停止占用該 PORT 的服務
 2. 或修改 `docker_run/.env` 的 PORT 設定：
    ```ini
    HTTP_PORT=8080

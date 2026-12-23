@@ -2,7 +2,7 @@
 # POSDEV Docker 環境快速指令集
 # ================================================
 # 使用 docker compose (v2 plugin) 指令
-# 支援平台: Linux, macOS (Docker Desktop), Windows (WSL2 / Git Bash)
+# 支援平台: Linux, WSL2, macOS (Docker Desktop)
 # ================================================
 
 # 從 .env 載入變數（檔案不存在時靜默跳過）
